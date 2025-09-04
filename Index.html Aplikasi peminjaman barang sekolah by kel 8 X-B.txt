@@ -1,0 +1,610 @@
+import React, { useState, useEffect } from 'react';
+
+// --- Ikon (SVG Inline untuk menghindari dependensi eksternal) ---
+const PlusIcon = () => <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>;
+const PencilIcon = () => <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" /></svg>;
+const TrashIcon = () => <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" /></svg>;
+const LogoutIcon = () => <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>;
+const UserCircleIcon = () => <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" /></svg>;
+
+// --- Data Dummy (Pengganti Database) ---
+const initialUsers = [
+  { id: 1, fullName: 'Admin Sekolah', email: 'admin@sekolah.id', password: 'password123', role: 'admin', identity: 'ADM001' },
+  { id: 2, fullName: 'Budi Guru', email: 'guru@sekolah.id', password: 'password123', role: 'guru', identity: 'NIP1980' },
+  { id: 3, fullName: 'Siti Siswa', email: 'siswa@sekolah.id', password: 'password123', role: 'siswa', identity: 'NIS0101' },
+];
+
+const initialItems = [
+  { id: 1, name: 'Proyektor Epson', code: 'PRO-001', total: 5, available: 3, status: 'Baik' },
+  { id: 2, name: 'Laptop Dell XPS', code: 'LAP-002', total: 10, available: 10, status: 'Baik' },
+  { id: 3, name: 'Kamera Canon EOS', code: 'CAM-003', total: 3, available: 1, status: 'Perlu Perbaikan' },
+  { id: 4, name: 'Speaker Aktif', code: 'SPK-004', total: 8, available: 8, status: 'Baik' },
+];
+
+const initialLoans = [
+    { id: 1, itemId: 1, userId: 3, borrowDate: '2025-09-01', returnDate: '2025-09-03', status: 'Dikembalikan', conditionNotes: 'Lensa sedikit kotor.' },
+    { id: 2, itemId: 3, userId: 2, borrowDate: '2025-09-02', returnDate: null, status: 'Dipinjam', conditionNotes: null },
+    { id: 3, itemId: 1, userId: 3, borrowDate: '2025-09-04', returnDate: null, status: 'Dipinjam', conditionNotes: null },
+];
+
+
+// --- Halaman-Halaman & Komponen ---
+
+function InputField({ label, name, type, value, onChange, required = false }) {
+    return (
+        <div>
+            <label className="text-sm font-medium text-gray-700">{label}</label>
+            <input 
+                name={name}
+                type={type} 
+                value={value} 
+                onChange={onChange} 
+                required={required} 
+                className="w-full px-3 py-2 mt-1 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" />
+        </div>
+    );
+}
+
+function Card({ children }) {
+    return <div className="p-6 bg-white rounded-lg shadow-md">{children}</div>;
+}
+
+function StatCard({ title, value, subValue }) {
+    return (
+        <div className="p-4 bg-gray-50 rounded-lg border">
+            <p className="text-sm text-gray-500">{title}</p>
+            <p className="text-2xl font-bold text-gray-800">{value}</p>
+            {subValue && <p className="text-sm text-gray-600">{subValue}</p>}
+        </div>
+    );
+}
+
+function Reports({ items, loans }) {
+    const totalItems = items.reduce((sum, item) => sum + item.total, 0);
+    const totalBorrowed = loans.filter(l => l.status === 'Dipinjam').length;
+    const mostBorrowedItem = items.map(item => {
+        const borrowCount = loans.filter(l => l.itemId === item.id).length;
+        return { name: item.name, count: borrowCount };
+    }).sort((a,b) => b.count - a.count)[0];
+    
+    return (
+        <Card>
+            <h3 className="text-lg font-semibold mb-4">Laporan Statistik</h3>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <StatCard title="Total Jenis Barang" value={items.length} />
+                <StatCard title="Total Unit Barang" value={totalItems} />
+                <StatCard title="Barang Sedang Dipinjam" value={totalBorrowed} />
+                <StatCard title="Barang Paling Sering Dipinjam" value={mostBorrowedItem?.name || 'N/A'} subValue={`${mostBorrowedItem?.count || 0} kali`} />
+            </div>
+        </Card>
+    );
+}
+
+function ItemFormModal({ item, onClose, onSave }) {
+  const [formData, setFormData] = useState({
+    name: item?.name || '',
+    code: item?.code || '',
+    total: item?.total || 1,
+    available: item?.available || 1,
+    status: item?.status || 'Baik',
+  });
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    onSave({ ...item, ...formData });
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center">
+      <div className="bg-white p-6 rounded-lg shadow-xl w-full max-w-md">
+        <h3 className="text-lg font-semibold mb-4">{item ? 'Edit Barang' : 'Tambah Barang Baru'}</h3>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <InputField label="Nama Barang" name="name" type="text" value={formData.name} onChange={handleChange} required />
+          <InputField label="Kode Barang" name="code" type="text" value={formData.code} onChange={handleChange} required />
+          <InputField label="Jumlah Total" name="total" type="number" value={formData.total} onChange={handleChange} required />
+          <InputField label="Jumlah Tersedia" name="available" type="number" value={formData.available} onChange={handleChange} required />
+          <div>
+            <label className="text-sm font-medium text-gray-700">Status</label>
+            <select name="status" value={formData.status} onChange={handleChange} className="w-full px-3 py-2 mt-1 border border-gray-300 rounded-md shadow-sm">
+              <option>Baik</option>
+              <option>Perlu Perbaikan</option>
+              <option>Rusak</option>
+            </select>
+          </div>
+          <div className="flex justify-end gap-4 mt-6">
+            <button type="button" onClick={onClose} className="px-4 py-2 bg-gray-200 rounded-md">Batal</button>
+            <button type="submit" className="px-4 py-2 text-white bg-blue-600 rounded-md">Simpan</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function InventoryTable({ items, onEdit, onDelete, onBorrow, isAdmin }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="min-w-full bg-white">
+        <thead className="bg-gray-200">
+          <tr>
+            <th className="px-4 py-2 text-left">Kode</th>
+            <th className="px-4 py-2 text-left">Nama Barang</th>
+            <th className="px-4 py-2 text-left">Total</th>
+            <th className="px-4 py-2 text-left">Tersedia</th>
+            <th className="px-4 py-2 text-left">Status</th>
+            <th className="px-4 py-2 text-left">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map(item => (
+            <tr key={item.id} className="border-b">
+              <td className="px-4 py-2">{item.code}</td>
+              <td className="px-4 py-2">{item.name}</td>
+              <td className="px-4 py-2">{item.total}</td>
+              <td className="px-4 py-2">{item.available}</td>
+              <td className="px-4 py-2">
+                  <span className={`px-2 py-1 text-xs font-semibold rounded-full ${item.status === 'Baik' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>
+                      {item.status}
+                  </span>
+              </td>
+              <td className="px-4 py-2">
+                {isAdmin ? (
+                  <div className="flex gap-2">
+                    <button onClick={() => onEdit(item)} className="text-blue-600 hover:text-blue-800"><PencilIcon /></button>
+                    <button onClick={() => onDelete(item.id)} className="text-red-600 hover:text-red-800"><TrashIcon /></button>
+                  </div>
+                ) : (
+                  <button onClick={() => onBorrow(item.id)} disabled={item.available === 0} className="px-3 py-1 text-sm text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:bg-gray-400">
+                    Pinjam
+                  </button>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function LoanHistoryTable({ loans }) {
+    return (
+        <div className="overflow-x-auto">
+            <table className="min-w-full bg-white">
+                <thead className="bg-gray-200">
+                    <tr>
+                        <th className="px-4 py-2 text-left">Nama Peminjam</th>
+                        <th className="px-4 py-2 text-left">Barang</th>
+                        <th className="px-4 py-2 text-left">Tgl Pinjam</th>
+                        <th className="px-4 py-2 text-left">Tgl Kembali</th>
+                        <th className="px-4 py-2 text-left">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {loans.map(loan => (
+                        <tr key={loan.id} className="border-b">
+                            <td className="px-4 py-2">{loan.userName}</td>
+                            <td className="px-4 py-2">{loan.itemName}</td>
+                            <td className="px-4 py-2">{loan.borrowDate}</td>
+                            <td className="px-4 py-2">{loan.returnDate || '-'}</td>
+                            <td className="px-4 py-2">
+                                 <span className={`px-2 py-1 text-xs font-semibold rounded-full ${loan.status === 'Dikembalikan' ? 'bg-green-100 text-green-800' : 'bg-orange-100 text-orange-800'}`}>
+                                    {loan.status}
+                                </span>
+                            </td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    );
+}
+
+function StudentLoanTable({ loans, onReturn }) {
+    return (
+        <div className="overflow-x-auto">
+            <table className="min-w-full bg-white">
+                <thead className="bg-gray-200">
+                    <tr>
+                        <th className="px-4 py-2 text-left">Barang</th>
+                        <th className="px-4 py-2 text-left">Tgl Pinjam</th>
+                        <th className="px-4 py-2 text-left">Tgl Kembali</th>
+                        <th className="px-4 py-2 text-left">Status</th>
+                        <th className="px-4 py-2 text-left">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {loans.map(loan => (
+                        <tr key={loan.id} className="border-b">
+                            <td className="px-4 py-2">{loan.itemName}</td>
+                            <td className="px-4 py-2">{loan.borrowDate}</td>
+                            <td className="px-4 py-2">{loan.returnDate || '-'}</td>
+                            <td className="px-4 py-2">{loan.status}</td>
+                            <td className="px-4 py-2">
+                                {loan.status === 'Dipinjam' && (
+                                    <button onClick={() => onReturn(loan.id)} className="px-3 py-1 text-sm text-white bg-green-600 rounded-md hover:bg-green-700">
+                                        Kembalikan
+                                    </button>
+                                )}
+                            </td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    );
+}
+
+function AdminDashboard({ items, setItems, loans, users }) {
+    const [view, setView] = useState('inventory'); // inventory, loans, reports
+    const [showModal, setShowModal] = useState(false);
+    const [currentItem, setCurrentItem] = useState(null);
+
+    const handleAddItem = (item) => {
+        setItems([...items, { ...item, id: items.length + 1 }]);
+    };
+    
+    const handleEditItem = (updatedItem) => {
+        setItems(items.map(item => item.id === updatedItem.id ? updatedItem : item));
+    };
+
+    const handleDeleteItem = (itemId) => {
+        if (window.confirm('Anda yakin ingin menghapus barang ini?')) {
+            setItems(items.filter(item => item.id !== itemId));
+        }
+    };
+    
+    const openEditModal = (item) => {
+        setCurrentItem(item);
+        setShowModal(true);
+    };
+
+    const loanDetails = loans.map(loan => {
+        const user = users.find(u => u.id === loan.userId);
+        const item = items.find(i => i.id === loan.itemId);
+        return { ...loan, userName: user?.fullName || 'N/A', itemName: item?.name || 'N/A' };
+    });
+
+    return (
+        <div className="space-y-6">
+            <div className="flex gap-4">
+                <button onClick={() => setView('inventory')} className={`px-4 py-2 rounded-md ${view === 'inventory' ? 'bg-blue-600 text-white' : 'bg-white'}`}>Manajemen Inventaris</button>
+                <button onClick={() => setView('loans')} className={`px-4 py-2 rounded-md ${view === 'loans' ? 'bg-blue-600 text-white' : 'bg-white'}`}>Data Peminjaman</button>
+                <button onClick={() => setView('reports')} className={`px-4 py-2 rounded-md ${view === 'reports' ? 'bg-blue-600 text-white' : 'bg-white'}`}>Laporan Statistik</button>
+            </div>
+
+            {view === 'inventory' && (
+                <Card>
+                    <div className="flex justify-between items-center mb-4">
+                        <h3 className="text-lg font-semibold">Daftar Barang Inventaris</h3>
+                        <button onClick={() => { setCurrentItem(null); setShowModal(true); }} className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-md hover:bg-green-700">
+                            <PlusIcon /> Tambah Barang
+                        </button>
+                    </div>
+                    <InventoryTable items={items} onEdit={openEditModal} onDelete={handleDeleteItem} isAdmin={true} />
+                </Card>
+            )}
+            
+            {view === 'loans' && (
+                <Card>
+                    <h3 className="text-lg font-semibold mb-4">Semua Riwayat Peminjaman</h3>
+                    <LoanHistoryTable loans={loanDetails} />
+                </Card>
+            )}
+
+            {view === 'reports' && <Reports items={items} loans={loans} />}
+
+            {showModal && (
+                <ItemFormModal
+                    item={currentItem}
+                    onClose={() => setShowModal(false)}
+                    onSave={currentItem ? handleEditItem : handleAddItem}
+                />
+            )}
+        </div>
+    );
+}
+
+function TeacherDashboard({ user, items, loans, setLoans, users }) {
+    const [view, setView] = useState('borrow'); // borrow, history
+    
+    const classLoans = loans.filter(loan => {
+        const loanUser = users.find(u => u.id === loan.userId);
+        return loanUser?.role === 'siswa' || loanUser?.id === user.id; // Asumsi guru bisa lihat pinjaman semua siswa
+    }).map(loan => {
+        const userDetail = users.find(u => u.id === loan.userId);
+        const itemDetail = items.find(i => i.id === loan.itemId);
+        return { ...loan, userName: userDetail?.fullName || 'N/A', itemName: itemDetail?.name || 'N/A' };
+    });
+
+    const handleBorrow = (itemId) => {
+        const newLoan = {
+            id: loans.length + 1,
+            itemId: itemId,
+            userId: user.id,
+            borrowDate: new Date().toISOString().split('T')[0],
+            returnDate: null,
+            status: 'Dipinjam',
+            conditionNotes: null
+        };
+        setLoans([...loans, newLoan]);
+        alert('Barang berhasil dipinjam!');
+    };
+
+    return (
+         <div className="space-y-6">
+            <div className="flex gap-4">
+                <button onClick={() => setView('borrow')} className={`px-4 py-2 rounded-md ${view === 'borrow' ? 'bg-blue-600 text-white' : 'bg-white'}`}>Pinjam Barang</button>
+                <button onClick={() => setView('history')} className={`px-4 py-2 rounded-md ${view === 'history' ? 'bg-blue-600 text-white' : 'bg-white'}`}>Riwayat Peminjaman Kelas</button>
+            </div>
+             {view === 'borrow' && (
+                <Card>
+                    <h3 className="text-lg font-semibold mb-4">Daftar Barang Tersedia</h3>
+                    <InventoryTable items={items} onBorrow={handleBorrow} isAdmin={false} />
+                </Card>
+             )}
+             {view === 'history' && (
+                <Card>
+                    <h3 className="text-lg font-semibold mb-4">Riwayat Peminjaman</h3>
+                    <LoanHistoryTable loans={classLoans} />
+                </Card>
+             )}
+        </div>
+    );
+}
+
+function StudentDashboard({ user, items, loans, setLoans }) {
+    const [view, setView] = useState('borrow'); // borrow, history
+    const myLoans = loans
+        .filter(loan => loan.userId === user.id)
+        .map(loan => ({ ...loan, itemName: items.find(i => i.id === loan.itemId)?.name || 'N/A' }));
+
+    const handleBorrow = (itemId) => {
+        const itemToBorrow = items.find(i => i.id === itemId);
+        if (itemToBorrow && itemToBorrow.available > 0) {
+            const newLoan = {
+                id: loans.length + 1,
+                itemId: itemId,
+                userId: user.id,
+                borrowDate: new Date().toISOString().split('T')[0],
+                returnDate: null,
+                status: 'Dipinjam',
+                conditionNotes: null
+            };
+            setLoans([...loans, newLoan]);
+            // Logika update jumlah item tersedia
+            alert('Barang berhasil dipinjam!');
+        } else {
+            alert('Maaf, barang tidak tersedia saat ini.');
+        }
+    };
+    
+    const handleReturn = (loanId) => {
+        const condition = prompt("Masukkan catatan kondisi barang saat dikembalikan:");
+        setLoans(loans.map(loan =>
+            loan.id === loanId ? { ...loan, status: 'Dikembalikan', returnDate: new Date().toISOString().split('T')[0], conditionNotes: condition } : loan
+        ));
+    };
+
+    return (
+        <div className="space-y-6">
+            <div className="flex gap-4">
+                <button onClick={() => setView('borrow')} className={`px-4 py-2 rounded-md ${view === 'borrow' ? 'bg-blue-600 text-white' : 'bg-white'}`}>Pinjam Barang</button>
+                <button onClick={() => setView('history')} className={`px-4 py-2 rounded-md ${view === 'history' ? 'bg-blue-600 text-white' : 'bg-white'}`}>Riwayat Saya</button>
+            </div>
+             {view === 'borrow' && (
+                <Card>
+                    <h3 className="text-lg font-semibold mb-4">Daftar Barang Tersedia</h3>
+                    <InventoryTable items={items} onBorrow={handleBorrow} isAdmin={false} />
+                </Card>
+             )}
+             {view === 'history' && (
+                <Card>
+                    <h3 className="text-lg font-semibold mb-4">Riwayat Peminjaman Pribadi</h3>
+                    <StudentLoanTable loans={myLoans} onReturn={handleReturn} />
+                </Card>
+             )}
+        </div>
+    );
+}
+
+function Header({ user, onLogout }) {
+  return (
+    <header className="flex justify-between items-center p-4 bg-white rounded-lg shadow-md">
+      <div>
+        <h1 className="text-xl font-bold text-gray-800">Selamat Datang, {user.fullName}!</h1>
+        <p className="text-sm text-gray-500 capitalize">{user.role}</p>
+      </div>
+      <button onClick={onLogout} className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-md hover:bg-red-700">
+        <LogoutIcon />
+        <span>Logout</span>
+      </button>
+    </header>
+  );
+}
+
+function Dashboard({ user, onLogout, items, setItems, loans, setLoans, users }) {
+  const renderDashboardContent = () => {
+    switch (user.role) {
+      case 'admin':
+        return <AdminDashboard items={items} setItems={setItems} loans={loans} users={users} />;
+      case 'guru':
+        return <TeacherDashboard user={user} items={items} loans={loans} setLoans={setLoans} users={users} />;
+      case 'siswa':
+        return <StudentDashboard user={user} items={items} loans={loans} setLoans={setLoans} />;
+      default:
+        return <p>Peran tidak dikenali.</p>;
+    }
+  };
+
+  return (
+    <div>
+      <Header user={user} onLogout={onLogout} />
+      <main className="mt-8">
+        {renderDashboardContent()}
+      </main>
+    </div>
+  );
+}
+
+function LoginPage({ onLogin, onNavigateToSignUp, error }) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    onLogin(email, password);
+  };
+
+  return (
+    <div className="flex items-center justify-center min-h-screen">
+      <div className="w-full max-w-md p-8 space-y-6 bg-white rounded-lg shadow-md">
+        <h2 className="text-2xl font-bold text-center text-gray-800">Sistem Peminjaman Barang</h2>
+        <h3 className="text-xl text-center text-gray-600">Login Akun</h3>
+        {error && <p className="text-red-500 text-center">{error}</p>}
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div>
+            <label className="text-sm font-medium text-gray-700">Email</label>
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="w-full px-3 py-2 mt-1 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" />
+          </div>
+          <div>
+            <label className="text-sm font-medium text-gray-700">Password</label>
+            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required className="w-full px-3 py-2 mt-1 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" />
+          </div>
+          <button type="submit" className="w-full py-2 px-4 font-semibold text-white bg-blue-600 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+            Login
+          </button>
+        </form>
+        <p className="text-sm text-center text-gray-600">
+          Belum punya akun? <button onClick={onNavigateToSignUp} className="font-medium text-blue-600 hover:underline">Sign Up</button>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function SignUpPage({ onSignUp, onNavigateToLogin, error }) {
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [role, setRole] = useState('siswa');
+  const [identity, setIdentity] = useState('');
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    onSignUp({ fullName, email, password, role, identity });
+  };
+
+  const getIdentityLabel = () => {
+    if (role === 'siswa') return 'NIS (Nomor Induk Siswa)';
+    if (role === 'guru') return 'NIP (Nomor Induk Pegawai)';
+    return 'ID Admin';
+  };
+
+  return (
+    <div className="flex items-center justify-center min-h-screen">
+      <div className="w-full max-w-md p-8 space-y-6 bg-white rounded-lg shadow-md">
+        <h3 className="text-xl font-bold text-center text-gray-800">Registrasi Akun Baru</h3>
+         {error && <p className="text-red-500 text-center">{error}</p>}
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <InputField label="Nama Lengkap" type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+          <InputField label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <InputField label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <div>
+            <label className="text-sm font-medium text-gray-700">Peran</label>
+            <select value={role} onChange={(e) => setRole(e.target.value)} className="w-full px-3 py-2 mt-1 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+              <option value="siswa">Siswa</option>
+              <option value="guru">Guru</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          <InputField label={getIdentityLabel()} type="text" value={identity} onChange={(e) => setIdentity(e.target.value)} required />
+          <button type="submit" className="w-full py-2 px-4 font-semibold text-white bg-blue-600 rounded-md hover:bg-blue-700">
+            Daftar
+          </button>
+        </form>
+        <p className="text-sm text-center text-gray-600">
+          Sudah punya akun? <button onClick={onNavigateToLogin} className="font-medium text-blue-600 hover:underline">Login</button>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+
+// --- Komponen Utama ---
+export default function App() {
+  const [currentPage, setCurrentPage] = useState('login'); // 'login', 'signup', 'dashboard'
+  const [currentUser, setCurrentUser] = useState(null);
+  const [users, setUsers] = useState(initialUsers);
+  const [items, setItems] = useState(initialItems);
+  const [loans, setLoans] = useState(initialLoans);
+  const [error, setError] = useState('');
+
+  const handleLogin = (email, password) => {
+    const user = users.find(u => u.email === email && u.password === password);
+    if (user) {
+      setCurrentUser(user);
+      setCurrentPage('dashboard');
+      setError('');
+    } else {
+      setError('Email atau password salah.');
+    }
+  };
+
+  const handleSignUp = (newUser) => {
+    if (users.some(u => u.email === newUser.email)) {
+        setError('Email sudah terdaftar.');
+        return false;
+    }
+    const userWithId = { ...newUser, id: users.length + 1 };
+    setUsers([...users, userWithId]);
+    setCurrentUser(userWithId);
+    setCurrentPage('dashboard');
+    setError('');
+    return true;
+  };
+
+  const handleLogout = () => {
+    setCurrentUser(null);
+    setCurrentPage('login');
+  };
+
+  const renderPage = () => {
+    switch (currentPage) {
+      case 'login':
+        return <LoginPage onLogin={handleLogin} onNavigateToSignUp={() => setCurrentPage('signup')} error={error} />;
+      case 'signup':
+        return <SignUpPage onSignUp={handleSignUp} onNavigateToLogin={() => setCurrentPage('login')} error={error} />;
+      case 'dashboard':
+        return (
+          <Dashboard
+            user={currentUser}
+            onLogout={handleLogout}
+            items={items}
+            setItems={setItems}
+            loans={loans}
+            setLoans={setLoans}
+            users={users}
+          />
+        );
+      default:
+        return <LoginPage onLogin={handleLogin} onNavigateToSignUp={() => setCurrentPage('signup')} error={error} />;
+    }
+  };
+
+  return (
+    <div className="bg-gray-100 min-h-screen font-sans">
+      <div className="container mx-auto p-4">
+        {renderPage()}
+      </div>
+    </div>
+  );
+}
+
